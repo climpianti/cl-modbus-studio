@@ -1,0 +1,31 @@
+name: Attach beta.3 release files
+
+on:
+  push:
+    paths:
+      - '.github/workflows/attach-beta3-assets.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout beta.3 tag
+        uses: actions/checkout@v4
+        with:
+          ref: v0.1.0-beta.3
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Build release archives from the tagged sources
+        run: python tools/build_release.py --output dist
+      - name: Upload files to the existing prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v0.1.0-beta.3 dist/*.zip dist/*SHA256.txt --clobber
+          gh release view v0.1.0-beta.3 --json assets --jq '.assets[].name'
