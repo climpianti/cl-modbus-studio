@@ -30,7 +30,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           if ! git ls-remote --tags origin 'refs/tags/v0.1.0-beta.4' | grep -q 'refs/tags/v0.1.0-beta.4'; then
-            git tag -a v0.1.0-beta.4 "$GITHUB_SHA" -m "CL Modbus Studio 0.1.0-beta.4 diagnostics"
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" tag -a v0.1.0-beta.4 "$GITHUB_SHA" -m "CL Modbus Studio 0.1.0-beta.4 diagnostics"
             git push origin refs/tags/v0.1.0-beta.4
           fi
           if gh release view v0.1.0-beta.4 >/dev/null 2>&1; then
