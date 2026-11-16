@@ -92,6 +92,7 @@ def test_safe_defaults_and_limits():
 
 @pytest.mark.parametrize("error,expected", [
     (StudioError("timeout", "no reply"), "no_response"),
+    (StudioError("no_valid_reply", "HA returned None"), "no_response"),
     (StudioError("modbus_exception", "invalid function", detail=1), "modbus_exception"),
     (StudioError("modbus_exception", "invalid address", detail=2), "modbus_exception"),
     (StudioError("modbus_exception", "path", detail=10), "gateway_path"),

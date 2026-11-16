@@ -89,7 +89,7 @@ def run(output):
         with page.expect_download() as download:
             page.locator("#scan-json").click()
         data = json.loads(Path(download.value.path()).read_text())
-        assert data["studio_version"] == "0.1.0-beta.3"
+        assert data["studio_version"] == "0.1.0-beta.4"
         assert data["request"]["address"] == 40001 and len(data["results"]) == 5
         assert data["results"][2]["exception_code"] == 11
         with page.expect_download() as download:

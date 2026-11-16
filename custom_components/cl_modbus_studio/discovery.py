@@ -72,8 +72,10 @@ class ScanRequest:
 
 def classify_error(err: StudioError) -> tuple[str, str]:
     """Never infer downstream presence from a gateway's error response."""
+    if err.code == "no_valid_reply":
+        return "no_response", "Nessuna risposta valida dall'hub HA (causa da verificare)"
     if err.code == "timeout":
-        return "no_response", "Non rilevato con questi parametri"
+        return "no_response", "Timeout senza risposta valida"
     if err.code == "modbus_exception":
         if err.detail == 10:
             return "gateway_path", "Gateway: percorso non disponibile (0A)"
@@ -204,14 +206,16 @@ class SlaveScanner:
                         output = await self.engine.read(request, job["owner_user_id"], scan_id=scan_id, timeout=budget)
                         row = {"unit_id": unit, "status": "valid", "label": "Risposta valida: registro leggibile",
                                "elapsed_ms": output["elapsed_ms"], "values": output["values"],
-                               "exception_code": None, "error_code": None, "message": "Lettura riuscita"}
+                               "exception_code": None, "error_code": None, "message": "Lettura riuscita",
+                               "timing_scope": "hub_call_total" if self.engine.endpoint.transport == "native_hub" else "tcp_exchange"}
                     except StudioError as err:
                         if err.code in ("cooldown", "not_loaded", "unauthorized", "scan_active", "invalid_request"):
                             raise
                         state, label = classify_error(err)
                         row = {"unit_id": unit, "status": state, "label": label,
                                "elapsed_ms": round((self._clock() - started) * 1000, 2), "values": [],
-                               "exception_code": err.detail, "error_code": err.code, "message": err.message}
+                               "exception_code": err.detail, "error_code": err.code, "message": err.message,
+                               "timing_scope": "hub_call_total" if self.engine.endpoint.transport == "native_hub" else "tcp_exchange"}
                     finally:
                         self._last_end = self._clock()
                     attempts.append({"attempt": attempt, "status": row["status"],

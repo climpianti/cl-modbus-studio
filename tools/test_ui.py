@@ -43,7 +43,7 @@ def run(output):
         record("Temporary chart and changed-value highlighting")
         with page.expect_download() as download: page.locator("#json").click()
         parsed=json.loads(Path(download.value.path()).read_text())
-        assert parsed["count"]==8 and parsed["studio_version"]=="0.1.0-beta.3"
+        assert parsed["count"]==8 and parsed["studio_version"]=="0.1.0-beta.4"
         with page.expect_download() as download: page.locator("#csv").click()
         csv=Path(download.value.path()).read_text()
         assert csv.startswith("offset;function;unit_id;") and len(csv.splitlines())==9

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.0-beta.4 - 2026-11-17
+
+- Introdotta diagnostica **solo lettura** del runtime del Modbus HA condiviso:
+  timeout, numero di retry configurati e pausa tra richieste **se disponibili**.
+- Chiarito che la durata di ogni richiesta RTU attraverso l'hub include coda
+  lock, eventuali retry e pause interne: **non** e il tempo di risposta puro.
+- Corretta classificazione delle risposte `None` dell'hub HA: nuova categoria
+  `no_valid_reply`, non attribuita automaticamente a un timeout sul bus.
+- Registro sessione con tempo di esecuzione anche per gli errori e categoria
+  diagnostica; Slave Scan con indicazioni U16, I16, HEX e CSV piu completo.
+- Corretto messaggio «connessione chiusa» mostrato impropriamente dopo RTU,
+  poiche il Modbus nativo continua a gestire la porta seriale.
+- Conservata compatibilita con beta.3 e limiti di sicurezza: FC01-FC04,
+  niente scritture, nessuna nuova porta USB, niente scan all'avvio.
+- Test offline aggiornati; nuovo collaudo della beta.4 su USB reale non incluso.
+
+
 ## 0.1.0-beta.3 - 2026-11-16
 
 - Aggiunto trasporto **native_hub** per hub Modbus seriale YAML gia caricato in HA.

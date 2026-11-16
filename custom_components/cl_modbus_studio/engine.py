@@ -99,6 +99,7 @@ class EndpointEngine:
                "address": request.address, "count": request.count}
         if scan_id is not None:
             log["scan_id"] = scan_id
+        started = self._clock()
         try:
             endpoint = self.endpoint if timeout is None else replace(self.endpoint, timeout=timeout)
             result = await self.transport.read(endpoint, request)
@@ -119,20 +120,25 @@ class EndpointEngine:
             # An unresponsive ID / 0B is expected during discovery. It must not
             # trip the global three-failure circuit and hide later valid IDs.
             expected_miss = scan_id is not None and (
-                err.code == "timeout" or (err.code == "modbus_exception" and err.detail == 11)
+                err.code in ("timeout", "no_valid_reply") or (err.code == "modbus_exception" and err.detail == 11)
             )
-            if not expected_miss and (err.code in ("timeout", "connection_failed", "invalid_response") or (err.code == "modbus_exception" and err.detail in (4, 5, 6, 10, 11))):
+            if not expected_miss and (err.code in ("timeout", "no_valid_reply", "hub_error", "connection_failed", "invalid_response") or (err.code == "modbus_exception" and err.detail in (4, 5, 6, 10, 11))):
                 self._failures += 1
                 if self._failures >= CIRCUIT_FAILURES:
                     self._open_until = self._clock() + CIRCUIT_SECONDS
             else:
                 self._failures = 0
-            log.update(status=err.code, detail=err.detail)
+            log.update(status=err.code, detail=err.detail,
+                       diagnostic_category=("risposta_modbus" if err.code == "modbus_exception" else
+                                            "nessuna_risposta_valida" if err.code in ("timeout", "no_valid_reply") else
+                                            "errore_comunicazione" if err.code in ("hub_error", "connection_failed", "invalid_response") else
+                                            "errore_richiesta"))
             raise
         except asyncio.CancelledError:
             log["status"] = "cancelled"
             raise
         finally:
+            log.setdefault("elapsed_ms", round((self._clock() - started) * 1000, 2))
             self._logs.append(log)
             self._next_allowed = self._clock() + (2.0 if self.endpoint.transport == "native_hub" else MIN_INTERVAL)
             self._task = None

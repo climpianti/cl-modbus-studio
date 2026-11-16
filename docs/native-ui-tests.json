@@ -4,7 +4,11 @@
     "result": "passed"
   },
   {
-    "test": "RTU USB hub, serial device path and shared native timeout displayed",
+    "test": "RTU USB hub, serial device path and unknown native timeout displayed",
+    "result": "passed"
+  },
+  {
+    "test": "Runtime timeout, configured retries and hub delay shown without extra Modbus requests",
     "result": "passed"
   },
   {
@@ -29,6 +33,10 @@
   },
   {
     "test": "Shared RTU layout fits 1366px",
+    "result": "passed"
+  },
+  {
+    "test": "RTU scan renders raw unsigned, signed, hex and ambiguous missing reply",
     "result": "passed"
   },
   {

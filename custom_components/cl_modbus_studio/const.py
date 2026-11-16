@@ -1,7 +1,7 @@
 """Shared constants. No Home Assistant or third-party dependencies."""
 DOMAIN = "cl_modbus_studio"
 NAME = "CL Modbus Studio"
-VERSION = "0.1.0-beta.3"
+VERSION = "0.1.0-beta.4"
 PANEL_PATH = "cl-modbus-studio"
 STATIC_PATH = "/cl_modbus_studio_static"
 DEFAULT_PORT = 502

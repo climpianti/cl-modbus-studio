@@ -30,6 +30,39 @@ def _get_serial_hub(hass: Any, hub_name: str) -> Any:
     return hub
 
 
+def _finite_runtime_float(value: Any, minimum: float, maximum: float) -> float | None:
+    """Expose only bounded, already-in-memory numbers; never guess YAML values."""
+    if type(value) not in (int, float) or not minimum <= value <= maximum:
+        return None
+    return round(float(value), 3)
+
+
+def native_hub_diagnostics(hass: Any, hub_name: str) -> dict[str, Any]:
+    """Read-only snapshot of HA private runtime fields, if present.
+
+    These are *configured* values, NOT confirmed retries sent on the wire.
+    HA internals may change: report unknown rather than invent a fallback.
+    """
+    hub = _get_serial_hub(hass, hub_name)
+    params = getattr(hub, "_pb_params", None)
+    if not isinstance(params, dict):
+        params = {}
+    timeout_s = _finite_runtime_float(params.get("timeout"), 0.1, 120)
+    retries = params.get("retries")
+    if type(retries) is not int or not 0 <= retries <= 20:
+        retries = None
+    wait_seconds = _finite_runtime_float(getattr(hub, "_msg_wait", None), 0, 10)
+    return {
+        "timeout_s": timeout_s,
+        "retries_configured": retries,
+        "message_wait_ms": None if wait_seconds is None else round(wait_seconds * 1000, 1),
+        "source": "hub_runtime" if any(v is not None for v in (timeout_s, retries, wait_seconds)) else "unavailable",
+        "timing_scope": "hub_call_total",
+        "timing_note": "Durata completa della chiamata all'hub HA: include attesa del lock, comunicazione, possibili retry e pausa interna. Non equivale al tempo puro di risposta dello slave.",
+        "retry_note": "Retry configurati nel runtime HA, non tentativi effettivamente osservati. I tentativi sul filo non sono disponibili tramite questa API.",
+    }
+
+
 class NativeHubReadTransport:
     """Read with native hub's shared lock; never open /dev/ttyUSB* ourselves."""
 
@@ -38,6 +71,9 @@ class NativeHubReadTransport:
 
     def get_port(self, hub_name: str) -> str:
         return str(_get_serial_hub(self.hass, hub_name).endpoint[1])
+
+    def diagnostics(self, hub_name: str) -> dict[str, Any]:
+        return native_hub_diagnostics(self.hass, hub_name)
 
     async def read(self, endpoint: Endpoint, request: ReadRequest) -> WireResult:
         if endpoint.transport != "native_hub" or request.function not in (1, 2, 3, 4) or not 1 <= request.unit_id <= 247:
@@ -65,7 +101,7 @@ class NativeHubReadTransport:
         except Exception as err:
             raise StudioError("hub_error", "Lettura tramite hub Modbus fallita; controllare i log HA.") from err
         if result is None:
-            raise StudioError("timeout", "Hub nativo: richiesta senza risposta valida; verificare log Modbus HA.")
+            raise StudioError("no_valid_reply", "Hub HA non ha restituito una risposta valida: possibile timeout, errore protocollo o eccezione gestita internamente. Controllare i log Modbus HA.")
         try:
             if result.isError():
                 code = getattr(result, "exception_code", None)

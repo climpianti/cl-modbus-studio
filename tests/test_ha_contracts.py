@@ -110,7 +110,7 @@ def test_every_api_has_admin_guard():
 
 def test_manifest_and_translation_parity():
     manifest=json.loads((COMPONENT/"manifest.json").read_text())
-    assert manifest["requirements"]==[] and manifest["version"]=="0.1.0-beta.3"
+    assert manifest["requirements"]==[] and manifest["version"]=="0.1.0-beta.4"
     def keys(value,prefix=""):
         result=set()
         if isinstance(value,dict):

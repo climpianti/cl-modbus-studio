@@ -1,5 +1,16 @@
 /* CL Modbus Studio. No remote assets, tokens, cloud calls or persistent polling. */
-const VERSION = "0.1.0-beta.3";
+const VERSION = "0.1.0-beta.4";
+const scanValuePreview = (values, func) => {
+  if (!Array.isArray(values) || !values.length) return "--";
+  if (func <= 2) return "Bit: " + values.map(v => v ? 1 : 0).slice(0, 4).join(", ") + (values.length > 4 ? " ..." : "");
+  const out = values.slice(0, 2).map(v => {
+    const n = Number(v);
+    if (!Number.isInteger(n) || n < 0 || n > 65535) return "dato non valido";
+    const signed = n >= 32768 ? n - 65536 : n;
+    return `U16 ${n} · I16 ${signed} · 0x${n.toString(16).toUpperCase().padStart(4,"0")}`;
+  });
+  return out.join(" | ") + (values.length > 2 ? ` ... (${values.length} registri)` : "");
+};
 const PREFIX = "cl_modbus_studio/";
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
 const number = value => value === null || value === undefined ? "--" : new Intl.NumberFormat("it-IT", {maximumFractionDigits:6}).format(value);
@@ -74,17 +85,17 @@ class CLModbusStudioPanel extends HTMLElement {
       <link rel="stylesheet" href="/cl_modbus_studio_static/panel.css?v=${VERSION}">
       <section id="access-denied" class="card" hidden><h2>Accesso riservato</h2><p>Occorre un account amministratore Home Assistant attivo e autorizzato.</p></section>
       <div class="app" id="app"><div class="wrap">
-        <header><div class="brand"><button class="menu" id="menu" aria-label="Apri menu Home Assistant">&#9776;</button><div class="monogram" aria-hidden="true">CL</div><div><div class="brand-name">CL IMPIANTI</div><div class="eyebrow">Installer workspace</div></div></div><div class="version"><span class="pill">BETA 0.1 / 3</span><span class="pill safe"><span class="dot"></span>Sola lettura</span></div></header>
+        <header><div class="brand"><button class="menu" id="menu" aria-label="Apri menu Home Assistant">&#9776;</button><div class="monogram" aria-hidden="true">CL</div><div><div class="brand-name">CL IMPIANTI</div><div class="eyebrow">Installer workspace</div></div></div><div class="version"><span class="pill">BETA 0.1 / 4</span><span class="pill safe"><span class="dot"></span>Sola lettura</span></div></header>
         <div class="hero"><div><div class="eyebrow">Diagnostica locale / Modbus TCP e RTU USB</div><h1>Modbus Studio</h1><p class="subtitle">Interroga, interpreta e verifica. Direttamente dal tuo impianto.</p></div><div class="hero-note">Nessuna scrittura. Discovery solo su richiesta.<br>Il controllo della sessione resta a te.</div></div>
-        <div class="metrics" aria-label="Riepilogo sessione"><div class="metric"><span class="metric-label">LETTURE RIUSCITE</span><span class="metric-value good" id="metric-reads">0</span><span class="metric-detail">Sessione del pannello</span></div><div class="metric"><span class="metric-label">ULTIMA RISPOSTA</span><span class="metric-value" id="metric-latency">--</span><span class="metric-detail">Millisecondi, connessione inclusa</span></div><div class="metric"><span class="metric-label">VALORI LETTI</span><span class="metric-value" id="metric-values">--</span><span class="metric-detail" id="metric-range">Nessuna richiesta inviata</span></div></div>
+        <div class="metrics" aria-label="Riepilogo sessione"><div class="metric"><span class="metric-label">LETTURE RIUSCITE</span><span class="metric-value good" id="metric-reads">0</span><span class="metric-detail">Sessione del pannello</span></div><div class="metric"><span class="metric-label">ULTIMA RISPOSTA</span><span class="metric-value" id="metric-latency">--</span><span class="metric-detail">ms totali / chiamata o richiesta</span></div><div class="metric"><span class="metric-label">VALORI LETTI</span><span class="metric-value" id="metric-values">--</span><span class="metric-detail" id="metric-range">Nessuna richiesta inviata</span></div></div>
         <div id="empty-connections" class="banner" hidden>Nessuna connessione disponibile per questo account. Aggiungi CL Modbus Studio in Impostazioni &gt; Dispositivi e servizi o verifica l'elenco installatori autorizzati.</div>
         <div class="workspace"><aside class="card connection"><div class="card-head"><h2>Connessione</h2><span class="tag" id="transport-tag">TCP</span></div><div class="card-body">
           <label class="field">Dispositivo<select id="connection" aria-label="Connessione configurata"></select></label>
-          <div class="connection-details"><span id="host-label">Indirizzo</span><strong id="host">--</strong><span id="port-label">Porta</span><strong id="port">--</strong><span>Timeout</span><strong id="timeout">--</strong><span>Unit ID</span><strong id="unit-preview">1</strong></div>
+          <div class="connection-details"><span id="host-label">Indirizzo</span><strong id="host">--</strong><span id="port-label">Porta</span><strong id="port">--</strong><span>Timeout</span><strong id="timeout">--</strong><span>Retry hub</span><strong id="hub-retries">--</strong><span>Pausa hub</span><strong id="hub-wait">--</strong><span>Unit ID</span><strong id="unit-preview">1</strong></div>
           <div class="warning"><strong>Prima di iniziare</strong><span id="connection-warning">Riserva la linea alla diagnostica. Altre integrazioni o master non sono coordinati da Studio. Anche le letture possono interferire con dispositivi occupati.</span></div>
           <label class="check"><input type="checkbox" id="maintenance"><span id="maintenance-label">Ho verificato che la connessione possa essere usata per questa sessione di manutenzione.</span></label>
           <button class="small-button full" id="refresh">Aggiorna connessioni</button>
-          <p class="note" id="connection-note">La selezione non apre la connessione. Ogni lettura TCP usa una sessione temporanea, poi la chiude.</p>
+          <p class="note" id="connection-note">La selezione non apre la connessione. Ogni lettura TCP usa una sessione temporanea, poi la chiude.</p><p class="note" id="hub-diagnostic-note">Tempo totale comprensivo della connessione, non tempo di sola risposta dello slave.</p>
           <details><summary>Identita installatore</summary><p class="note">ID account HA per la lista autorizzati:</p><pre id="user-id">--</pre></details>
         </div></aside>
         <main class="main"><section class="card"><nav class="tabs" aria-label="Strumenti" role="tablist"><button class="tab" id="tab-explorer" role="tab" aria-selected="true" aria-controls="explorer-view">Esplora registri</button><button class="tab" id="tab-discovery" role="tab" aria-selected="false" aria-controls="discovery-view">Discovery / Slave Scan</button><button class="tab" id="tab-log" role="tab" aria-selected="false" aria-controls="log-view">Registro sessione</button></nav>
@@ -118,13 +129,13 @@ class CLModbusStudioPanel extends HTMLElement {
               <div class="scan-progress-head"><strong id="scan-state">Nessuna ricerca avviata</strong><span id="scan-progress-text">0 / 0 ID</span></div>
               <progress id="scan-progress" value="0" max="1" aria-label="Avanzamento ricerca slave"></progress>
               <div class="scan-summary"><div><strong id="scan-valid">0</strong><span>Letture valide</span></div><div><strong id="scan-exceptions">0</strong><span>Eccezioni Modbus</span></div><div><strong id="scan-missing">0</strong><span>Non rilevati / errori</span></div></div>
-              <p class="note" id="scan-session-note">Risultati temporanei, conservati fino alla prossima ricerca o al riavvio.</p>
+              <p class="note" id="scan-session-note">Risultati temporanei, conservati fino alla prossima ricerca o al riavvio.</p><p class="note" id="scan-latency-note">ms = durata della richiesta completa. I tentativi mostrati sono quelli inviati da Studio.</p>
               <div class="warning" id="scan-identical" hidden></div>
               <div class="scan-result-actions"><label class="check"><input type="checkbox" id="scan-only-replies"><span>Solo letture valide o eccezioni non gateway</span></label><div class="export-actions"><button id="scan-csv" class="small-button" disabled>CSV</button><button id="scan-json" class="small-button" disabled>JSON</button></div></div>
             </div>
-            <div class="table-wrap scan-table"><table><thead><tr><th>Unit ID</th><th>Esito</th><th>ms / tentativi</th><th>Dati / codice</th><th>Azione</th></tr></thead><tbody id="scan-rows"><tr><td colspan="5" class="empty">Scegli un intervallo e un registro di prova. Nessuna interrogazione viene inviata all'apertura.</td></tr></tbody></table></div>
+            <div class="table-wrap scan-table"><table><thead><tr><th>Unit ID</th><th>Esito</th><th>ms totali / prove Studio</th><th>U16 / I16 / HEX o codice</th><th>Azione</th></tr></thead><tbody id="scan-rows"><tr><td colspan="5" class="empty">Scegli un intervallo e un registro di prova. Nessuna interrogazione viene inviata all'apertura.</td></tr></tbody></table></div>
           </div>
-          <div id="log-view" role="tabpanel" aria-labelledby="tab-log" hidden><div class="card-head"><div><h2>Ultime operazioni</h2><span class="note">Massimo 100 eventi in memoria per connessione.</span></div><button id="refresh-log" class="small-button">Aggiorna</button></div><div class="table-wrap"><table><thead><tr><th>Ora</th><th>Funzione</th><th>Unit</th><th>Offset</th><th>Esito</th></tr></thead><tbody id="logs"><tr><td colspan="5" class="empty">Apri il registro per caricare gli eventi.</td></tr></tbody></table></div></div>
+          <div id="log-view" role="tabpanel" aria-labelledby="tab-log" hidden><div class="card-head"><div><h2>Ultime operazioni</h2><span class="note">Massimo 100 eventi in memoria per connessione.</span></div><button id="refresh-log" class="small-button">Aggiorna</button></div><div class="table-wrap"><table><thead><tr><th>Ora</th><th>Funzione</th><th>Unit</th><th>Offset</th><th>Esito</th><th>ms totali</th></tr></thead><tbody id="logs"><tr><td colspan="6" class="empty">Apri il registro per caricare gli eventi.</td></tr></tbody></table></div></div>
         </section>
         <div id="status" class="status" role="status" aria-live="polite"><span class="dot"></span><span id="status-text">Pronto. Nessuna connessione attiva.</span></div>
         <section class="card" id="results-card"><div class="card-head"><div><h2>Risultati</h2><span class="note" id="result-subtitle">I valori compaiono soltanto dopo una lettura.</span></div><div class="export-actions"><button id="csv" class="small-button" disabled>CSV</button><button id="json" class="small-button" disabled>JSON</button></div></div>
@@ -211,6 +222,22 @@ class CLModbusStudioPanel extends HTMLElement {
     this._el("maintenance-label").textContent = nativeHub
       ? "Ho verificato che le letture diagnostiche aggiuntive siano sicure per questa linea RS485 gia in uso da Home Assistant."
       : "Ho verificato che la connessione possa essere usata per questa sessione di manutenzione.";
+    const diagnostic = item?.diagnostics || {};
+    this._el("timeout").textContent = nativeHub
+      ? (diagnostic.timeout_s === null || diagnostic.timeout_s === undefined ? "Non disponibile" : number(diagnostic.timeout_s) + " s (runtime HA)")
+      : (item ? item.timeout + " s" : "--");
+    this._el("hub-retries").textContent = nativeHub
+      ? (Number.isInteger(diagnostic.retries_configured) ? String(diagnostic.retries_configured) + " configurati" : "Non disponibili")
+      : "0 (Studio TCP)";
+    this._el("hub-wait").textContent = nativeHub
+      ? (diagnostic.message_wait_ms === null || diagnostic.message_wait_ms === undefined ? "Non disponibile" : number(diagnostic.message_wait_ms) + " ms")
+      : "--";
+    this._el("hub-diagnostic-note").textContent = nativeHub
+      ? "Parametri letti dal runtime HA, se esposti: non modificati da Studio. Retry configurati != retry effettivi. Tempo totale include attesa lock, eventuali retry e pause HA. Se N/D consultare YAML e log Modbus."
+      : "Studio TCP: un tentativo per lettura, senza retry. Il tempo comprende collegamento e risposta.";
+    this._el("scan-latency-note").textContent = nativeHub
+      ? "ms = durata chiamata HA completa (coda lock, timeout, eventuali retry). Le prove mostrate sono solo quelle di Studio: i retry HA NON sono contati. HA puo restituire nessuna risposta valida senza distinguere timeout/CRC/eccezione: consultare i log Modbus."
+      : "ms = tempo complessivo richiesta TCP. Prove = tentativi Studio; l'eccezione non dimostra che risponda uno slave fisico.";
     this._el("scan-safety").textContent = nativeHub
       ? "RTU condiviso: richieste serializzate dal lock Modbus di Home Assistant; intervallo minimo 2 s, massimo 32 ID per ricerca, pausa minima 2 s e nessun retry Studio. Il polling HA continua: eseguire solo in manutenzione. Chiudendo il pannello la scansione si interrompe."
       : "Explorer e monitor sono sospesi durante la ricerca. Il pannello interrompe la scansione alla chiusura; non coordina altre integrazioni.";
@@ -219,7 +246,6 @@ class CLModbusStudioPanel extends HTMLElement {
     if (nativeHub && Number(this._el("scan-delay").value) < 2) this._el("scan-delay").value = 2;
     if (nativeHub) this._el("scan-retries").value = 0;
     if (nativeHub && Number(this._el("scan-end_id").value) - Number(this._el("scan-start_id").value) >= 32) this._el("scan-end_id").value = Number(this._el("scan-start_id").value) + 31;
-    this._el("timeout").textContent=nativeHub ? "Gestito da YAML HA" : (item ? item.timeout+" s" : "--");
     this._buttons();
   }
   _request() {
@@ -288,7 +314,7 @@ class CLModbusStudioPanel extends HTMLElement {
       this._result={...result, connection:{name:connection.name,host:connection.host,port:connection.port}, request};
       this._failures=0; this._sessionReads=(this._sessionReads||0)+1;
       this._showResult();
-      this._status(`Lettura riuscita: ${result.count} valori, offset ${result.address}-${result.address+result.count-1}. ${this._polling ? "Monitor attivo." : "Connessione chiusa."}`,"success");
+      this._status(`Lettura riuscita: ${result.count} valori, offset ${result.address}-${result.address+result.count-1}, ${number(result.elapsed_ms)} ms totali. ${this._polling ? "Monitor attivo." : connection.transport === "native_hub" ? "Hub HA condiviso, connessione mantenuta da HA." : "Connessione TCP chiusa."}`,"success");
       return true;
     } catch(error) {
       if(generation!==this._generation || !this.isConnected) return false;
@@ -312,7 +338,7 @@ class CLModbusStudioPanel extends HTMLElement {
     this._el("metric-latency").textContent=number(data.elapsed_ms);
     this._el("metric-values").textContent=data.count;
     this._el("metric-range").textContent=`FC0${data.function} / offset ${data.address}-${data.address+data.count-1}`;
-    this._el("result-subtitle").textContent=`Ultima lettura ${new Date(data.time).toLocaleTimeString("it-IT")} / Unit ID ${data.unit_id}`;
+    this._el("result-subtitle").textContent=`Ultima lettura ${new Date(data.time).toLocaleTimeString("it-IT")} / Unit ID ${data.unit_id} / ${number(data.elapsed_ms)} ms totali (${this._connection()?.transport === "native_hub" ? "chiamata hub HA, non tempo puro dello slave" : "richiesta TCP"})`;
     const rows=bits ? data.values.map((value,i)=>({address:data.address+i,value:Number(value),raw:Number(value),quality:"interpretation"})) : data.decoded.rows;
     this._el("decoded").innerHTML=rows.length ? rows.map(row=>{
       const changed=this._previous.has(row.address) && this._previous.get(row.address)!==row.value;
@@ -342,7 +368,7 @@ class CLModbusStudioPanel extends HTMLElement {
     const authGeneration=this._authGeneration;
     try { const data=await this._hass.callWS({type:PREFIX+"logs",entry_id:connection.entry_id});
       if(authGeneration!==this._authGeneration || connection.entry_id!==this._connection()?.entry_id) return;
-      this._el("logs").innerHTML=data.entries.length ? data.entries.slice().reverse().map(item=>`<tr><td>${esc(new Date(item.time).toLocaleTimeString("it-IT"))}</td><td>FC0${esc(item.function)}</td><td>${esc(item.unit_id)}</td><td>${esc(item.address)}</td><td>${esc(item.status)}</td></tr>`).join("") : '<tr><td colspan="5" class="empty">Nessuna operazione registrata.</td></tr>';
+      this._el("logs").innerHTML=data.entries.length ? data.entries.slice().reverse().map(item=>`<tr><td>${esc(new Date(item.time).toLocaleTimeString("it-IT"))}</td><td>FC0${esc(item.function)}</td><td>${esc(item.unit_id)}</td><td>${esc(item.address)}</td><td>${esc(item.status)}${item.diagnostic_category ? " / " + esc(item.diagnostic_category) : ""}</td><td>${number(item.elapsed_ms)}</td></tr>`).join("") : '<tr><td colspan="6" class="empty">Nessuna operazione registrata.</td></tr>';
     } catch(error) { this._status(error.message || "Registro non disponibile.","error"); }
   }
   _scanRequest() {
@@ -443,7 +469,7 @@ class CLModbusStudioPanel extends HTMLElement {
     this._el("scan-identical").hidden=groups.length===0;
     this._el("scan-identical").textContent=groups.length ? "Valori identici su piu ID: "+groups.map(g=>g.join(", ")).join(" / ")+". Possibile Unit ID ignorato o dati uguali: non prova dispositivi duplicati e non consente di contarli." : "";
     const rows=(data.results||[]).filter(row=>!this._el("scan-only-replies").checked || ["valid","modbus_exception"].includes(row.status));
-    this._el("scan-rows").innerHTML=rows.length ? rows.map(row=>`<tr><td class="value-cell">${esc(row.unit_id)}</td><td class="scan-outcome"><span class="scan-badge ${row.status==="valid"?"ok":row.status==="modbus_exception"?"warn":"muted"}">${esc(row.label)}</span><small>${esc(row.message)}</small></td><td>${number(row.elapsed_ms)} / ${row.attempts?.length||1}</td><td class="mono">${row.exception_code!==null&&row.exception_code!==undefined?"0x"+Number(row.exception_code).toString(16).toUpperCase().padStart(2,"0"):esc((row.values||[]).join(", ")||"--")}</td><td><button class="small-button" data-unit="${esc(row.unit_id)}" ${data.state==="running"?"disabled":""}>Apri nell'Explorer</button></td></tr>`).join("") : '<tr><td colspan="5" class="empty">Nessun risultato per questa ricerca o per il filtro selezionato.</td></tr>';
+    this._el("scan-rows").innerHTML=rows.length ? rows.map(row=>`<tr><td class="value-cell">${esc(row.unit_id)}</td><td class="scan-outcome"><span class="scan-badge ${row.status==="valid"?"ok":row.status==="modbus_exception"?"warn":"muted"}">${esc(row.label)}</span><small>${esc(row.message)}${row.error_code ? " / codice: " + esc(row.error_code) : ""}</small></td><td>${number(row.elapsed_ms)} / ${row.attempts?.length||1}</td><td class="mono">${row.exception_code!==null&&row.exception_code!==undefined?"0x"+Number(row.exception_code).toString(16).toUpperCase().padStart(2,"0"):esc(scanValuePreview(row.values||[], row.function))}</td><td><button class="small-button" data-unit="${esc(row.unit_id)}" ${data.state==="running"?"disabled":""}>Apri nell'Explorer</button></td></tr>`).join("") : '<tr><td colspan="5" class="empty">Nessun risultato per questa ricerca o per il filtro selezionato.</td></tr>';
     this._buttons();
   }
   _openSlave(unit) {
@@ -465,7 +491,7 @@ class CLModbusStudioPanel extends HTMLElement {
       content=JSON.stringify({studio_version:VERSION,connection:{name:connection?.name,host:connection?.host,port:connection?.port},...scan},null,2); mime="application/json";
     } else {
       const cell=value=>'"'+String(value??"").replace(/"/g,'""')+'"';
-      content="unit_id;status;exception_code;elapsed_ms;attempts;function;wire_offset;count;values\r\n"+scan.results.map(row=>[row.unit_id,row.status,row.exception_code,row.elapsed_ms,row.attempts.length,row.function,row.address,row.count,(row.values||[]).join(",")].map(cell).join(";")).join("\r\n"); mime="text/csv;charset=utf-8";
+      content="unit_id;status;error_code;exception_code;elapsed_ms_total;studio_attempts;function;wire_offset;count;values;u16_i16_hex\r\n"+scan.results.map(row=>[row.unit_id,row.status,row.error_code,row.exception_code,row.elapsed_ms,row.attempts.length,row.function,row.address,row.count,(row.values||[]).join(","),scanValuePreview(row.values||[],row.function)].map(cell).join(";")).join("\r\n"); mime="text/csv;charset=utf-8";
     }
     const url=URL.createObjectURL(new Blob([content],{type:mime})), link=document.createElement("a");
     link.href=url; link.download=`cl-modbus-slave-scan-${scan.scan_id}.${kind}`; link.click(); setTimeout(()=>URL.revokeObjectURL(url),1000);

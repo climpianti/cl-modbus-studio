@@ -16,7 +16,7 @@ import zipfile
 
 DOMAIN='cl_modbus_studio'
 PREFIX=f'custom_components/{DOMAIN}/'
-VERSION='0.1.0-beta.3'
+VERSION='0.1.0-beta.4'
 
 
 def _validate_zip(archive: Path) -> dict[str, bytes]:
@@ -43,7 +43,7 @@ def _validate_zip(archive: Path) -> dict[str, bytes]:
                 raise ValueError('File duplicato nello ZIP.')
             files[relative]=z.read(info)
     if not files or 'manifest.json' not in files or 'native_hub.py' not in files:
-        raise ValueError('L\'archivio non contiene i file della beta.3.')
+        raise ValueError('L\'archivio non contiene i file della beta.4.')
     manifest=json.loads(files['manifest.json'])
     if manifest.get('domain')!=DOMAIN or manifest.get('version')!=VERSION:
         raise ValueError('Manifesto non valido o versione differente.')
@@ -94,7 +94,7 @@ def deploy(archive:Path, config_dir:Path, apply:bool=False) -> dict:
 
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser(description='Installer CL Modbus Studio beta.3, dry-run per default')
+    parser=argparse.ArgumentParser(description='Installer CL Modbus Studio beta.4, dry-run per default')
     parser.add_argument('--zip',dest='archive',type=Path,required=True)
     parser.add_argument('--config-dir',type=Path,default=Path('/config'))
     parser.add_argument('--apply',action='store_true',help='Copia realmente la cartella dopo il dry-run')

@@ -1,4 +1,4 @@
-# Slave Scan - CL Modbus Studio 0.1.0-beta.3
+# Slave Scan - CL Modbus Studio 0.1.0-beta.4
 
 ## Che cosa fa
 
@@ -34,6 +34,12 @@ Il riferimento funzionale e la ricerca Slave Scan descritta nel manuale del prod
 | Gateway 0B | Il gateway non ha ricevuto risposta dal destinatario. Non conteggiato come slave trovato. |
 | Timeout | Non rilevato con questi parametri. Non prova l'assenza dello slave. |
 | Trasporto/risposta non valida | Connessione fallita o frame incoerente: non si accettano i valori. |
+
+La modalità RTU via hub HA può restituire `None` anche per un errore elaborato
+interiormente dal Core. L'esito «Nessuna risposta valida» **non va
+considerato prova di timeout**, ed eventuali eccezioni nascoste non appaiono nel
+conteggio di Studio. I millisecondi includono attesa lock e retry HA non osservabili.
+Lo scan mostra U16/I16/HEX sui valori letti, solo come rappresentazioni numeriche.
 
 Il pannello riporta **letture valide**, **eccezioni Modbus** e **non rilevati/errori**,
 non un numero di dispositivi fisici. Quando piu ID restituiscono valori identici

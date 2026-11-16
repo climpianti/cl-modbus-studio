@@ -1,4 +1,4 @@
-# RTU USB tramite hub nativo — guida beta.3
+# RTU USB tramite hub nativo — guida beta.4
 
 ## Il caso reale: 3 slave su `/dev/ttyUSB0`
 
@@ -7,7 +7,7 @@ con il nome YAML `modbus_hub` e gli ID 1, 2 e 3 **configurati**. La schermata
 non dimostra che tutte e tre le unità rispondano a ogni registro: bisogna
 verificarle con richieste documentate.
 
-La beta.3 adotta **riuso dell'hub esistente**, non una seconda sessione sulla USB.
+La beta.4 adotta **riuso dell'hub esistente**, non una seconda sessione sulla USB.
 Ecco il flusso:
 
 ```text
@@ -39,6 +39,25 @@ resta disponibile la modalità TCP; la gestione autonoma diretta di USB è futur
 - Frame seriali TX/RX grezzi non disponibili tramite l'interfaccia di condivisione.
 - Nessuna garanzia che un ID «rispondente» rappresenti sempre un dispositivo
   fisico distinto, specialmente se la comunicazione passa da gateway.
+
+### Diagnostica aggiuntiva beta.4
+
+- La sezione Connessione mostra `timeout` e `retries` **solo se** leggibili
+  dal runtime del Modbus nativo, oltre alla pausa tra richieste. Se i campi
+  interni cambiano in un aggiornamento Core, appare «Non disponibile».
+- Questi valori sono quelli **configurati** sul client HA: non dimostrano il numero
+  effettivo di tentativi trasmessi. Lo Studio non intercetta il bus RS485.
+- I millisecondi sono il tempo **complessivo** della chiamata `async_pb_call`,
+  inclusi coda di attesa del lock, eventuali retry e attese imposte da HA.
+  NON sono il tempo di risposta del singolo slave.
+- Se il Modbus nativo restituisce `None`, Studio mostra «Nessuna risposta
+  valida» (`no_valid_reply`): non e possibile sapere da questa sola API
+  se si tratti di timeout, errore CRC/protocollo o eccezione gestita dall'hub.
+  Verificare i log `homeassistant.components.modbus` e `pymodbus`.
+- Per ogni registro letto dallo Slave Scan appare la rappresentazione raw
+  `U16`, `I16`, `HEX` (ad esempio 65026 = -510 come Int16 = 0xFE02).
+  La conversione non determina automaticamente un'unità o un significato.
+- Registro sessione: stato e durata totale anche in caso di errore.
 
 ### Primo collaudo sul sito locale
 

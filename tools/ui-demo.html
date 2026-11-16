@@ -5,7 +5,7 @@ const name=new URLSearchParams(location.search).has('xss') ? '<img src=x onerror
 const entry={entry_id:'demo-meter',name,host:'192.168.1.50',port:502,timeout:3,status:{reads:0,errors:0}};
 window.hassMock={user:{id:'demo-installer-id',is_admin:true},states:{},connection:{connected:true},callWS:async (message)=>{
  window.calls.push(JSON.parse(JSON.stringify(message)));
- if(message.type.endsWith('/connections')) return {connections:[entry],user_id:'demo-installer-id',version:'0.1.0-beta.3'};
+ if(message.type.endsWith('/connections')) return {connections:[entry],user_id:'demo-installer-id',version:'0.1.0-beta.4'};
  if(message.type.endsWith('/logs')) return {entries:window.logs};
  if(message.type.endsWith('/scan/start')) {
   if(window.scanStartDelay)await new Promise(resolve=>setTimeout(resolve,window.scanStartDelay));

@@ -1,12 +1,12 @@
-# PROMPT OPERATIVO PER CODEX — CL Modbus Studio 0.1.0-beta.3
+# PROMPT OPERATIVO PER CODEX — CL Modbus Studio 0.1.0-beta.4
 
 Sei Codex con accesso **SOLO LOCALE** al mio Home Assistant, che è un'istanza
 DIVERSA dalla demo CL Control. Devi installare e collaudare **CL Modbus Studio
-0.1.0-beta.3** con **supporto RTU USB tramite hub Modbus YAML nativo condiviso**.
+0.1.0-beta.4** con **supporto RTU USB tramite hub Modbus YAML nativo condiviso**.
 
 ## Materiale fornito
 
-- Archivio ZIP: `CL-Modbus-Studio-0.1.0-beta.3-INSTALLAZIONE.zip`, che ti caricherò
+- Archivio ZIP: `CL-Modbus-Studio-0.1.0-beta.4-INSTALLAZIONE.zip`, che ti caricherò
   o collocherò in una cartella locale accessibile. Individua il percorso reale
   dello ZIP senza supporre che esista un percorso `sandbox:/mnt/data` sul mio PC.
 - All'interno dello ZIP: `custom_components/cl_modbus_studio`, `INSTALLAZIONE.md`,
@@ -33,7 +33,7 @@ DIVERSA dalla demo CL Control. Devi installare e collaudare **CL Modbus Studio
 2. **Non interrompere l'hub nativo `modbus_hub`, non chiamare `modbus.stop`
    o `modbus.reload` e non aprire `/dev/ttyUSB0` con un secondo master**
    (nessun `serial.Serial('/dev/ttyUSB0')`, nessun Modbus Poll parallelo).
-   La beta.3 usa `ModbusHub.async_pb_call` e il lock interno di HA.
+   La beta.4 usa `ModbusHub.async_pb_call` e il lock interno di HA.
 3. **Sola lettura FC01/FC02/FC03/FC04.** Vietati FC05/06/15/16/23,
    broadcast o scrittura registri; nessun comando che aziona relè, pompe,
    inverter o impianti.
@@ -67,7 +67,7 @@ DIVERSA dalla demo CL Control. Devi installare e collaudare **CL Modbus Studio
   `ModbusHub.async_pb_call` sia presente: la beta usa un'API interna.
 - Registra 2–3 sensori Modbus di riferimento con valore e timestamp,
   così possiamo verificare che continuino ad aggiornarsi dopo il collaudo.
-- Verifica che il pacchetto sia proprio beta.3, senza dipendenze nuove nel
+- Verifica che il pacchetto sia proprio beta.4, senza dipendenze nuove nel
   manifesto e senza comandi di scrittura nel nuovo frontend/backend.
 
 ### B. Installazione a rischio contenuto
@@ -76,17 +76,17 @@ DIVERSA dalla demo CL Control. Devi installare e collaudare **CL Modbus Studio
 - Esegui il **dry-run** del tool incluso, se il runtime Python locale
   e il filesystem `/config` sono accessibili:
 
-  `python3 tools/deploy_local.py --zip /PERCORSO/VERO/CL-Modbus-Studio-0.1.0-beta.3-INSTALLAZIONE.zip --config-dir /config`
+  `python3 tools/deploy_local.py --zip /PERCORSO/VERO/CL-Modbus-Studio-0.1.0-beta.4-INSTALLAZIONE.zip --config-dir /config`
 
 - Dopo aver verificato i risultati, esegui l'applicazione:
 
-  `python3 tools/deploy_local.py --zip /PERCORSO/VERO/CL-Modbus-Studio-0.1.0-beta.3-INSTALLAZIONE.zip --config-dir /config --apply`
+  `python3 tools/deploy_local.py --zip /PERCORSO/VERO/CL-Modbus-Studio-0.1.0-beta.4-INSTALLAZIONE.zip --config-dir /config --apply`
 
 - Se non puoi utilizzare lo script, estrai lo ZIP in una directory di staging,
   controlla i percorsi, fai il backup e copia **solo**
   `custom_components/cl_modbus_studio` in `/config/custom_components/`.
-- Verifica che il manifesto presenti `version: 0.1.0-beta.3`; non
-  mischiare file della beta.2 e beta.3.
+- Verifica che il manifesto presenti `version: 0.1.0-beta.4`; non
+  mischiare file della beta.2 e beta.4.
 - Controlla la configurazione Home Assistant. Riavvia solo **Home Assistant Core**
   durante una finestra idonea, dopo aver confermato che le verifiche sono riuscite;
   non riavviare host, Proxmox o altri servizi inutilmente.
@@ -142,9 +142,9 @@ passaggio: non dichiarare superato un collaudo se non lo hai misurato.
 In caso di errore, interrompi, preserva la configurazione Modbus nativa,
 ripristina la precedente sola cartella `cl_modbus_studio` e verifica che
 l'hub sia ancora operativo. Se avevi creato una config entry `native_hub`
-solo per la beta.3 e torni alla beta.2, rimuovi dalla UI **solo quella entry**,
+solo per la beta.4 e torni alla beta.2, rimuovi dalla UI **solo quella entry**,
 mai l'integrazione nativa Modbus e mai le sue entità.
 
-**Obiettivo finale:** CL Modbus Studio beta.3 installato sul mio HA locale,
+**Obiettivo finale:** CL Modbus Studio beta.4 installato sul mio HA locale,
 con supporto Modbus RTU USB che riutilizza senza duplicazioni l'hub YAML
 `modbus_hub`, e un report di collaudo fedele e riproducibile.

@@ -53,9 +53,11 @@ async def ws_connections(hass, connection, msg):
                 continue
             ep = engine.endpoint
             serial_port = None
+            diagnostic = None
             if ep.transport == "native_hub":
                 try:
                     serial_port = engine.transport.get_port(ep.hub_name)
+                    diagnostic = engine.transport.diagnostics(ep.hub_name)
                 except StudioError:
                     pass
             result.append({"entry_id": entry_id, "name": ep.name,
@@ -64,6 +66,12 @@ async def ws_connections(hass, connection, msg):
                            "hub_name": ep.hub_name if ep.transport == "native_hub" else None,
                            "serial_port": serial_port,
                            "timeout": ep.timeout if ep.transport == "tcp" else None,
+                           "diagnostics": diagnostic if ep.transport == "native_hub" else {
+                               "timeout_s": ep.timeout, "retries_configured": 0,
+                               "message_wait_ms": None, "source": "studio_tcp",
+                               "timing_scope": "tcp_exchange",
+                               "timing_note": "Durata completa della richiesta TCP, inclusa apertura della connessione e ricezione dei dati.",
+                               "retry_note": "Studio non esegue retry automatici TCP."},
                            "status": engine.status()})
         connection.send_result(msg["id"], {"connections": result, "user_id": user.id,
             "version": VERSION, "capabilities": {"read_only": True, "discovery": True, "slave_scan": True, "register_discovery": False,

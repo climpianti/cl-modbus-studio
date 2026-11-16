@@ -40,8 +40,14 @@ def run(out):
         assert page.locator('#transport-tag').inner_text()=='RTU USB · HA'
         assert page.locator('#host').inner_text()=='modbus_hub'
         assert page.locator('#port').inner_text()=='/dev/ttyUSB0'
-        assert page.locator('#timeout').inner_text()=='Gestito da YAML HA'
-        record('RTU USB hub, serial device path and shared native timeout displayed')
+        assert page.locator('#timeout').inner_text()=='Non disponibile'
+        record('RTU USB hub, serial device path and unknown native timeout displayed')
+        page.evaluate("""() => {const p=document.querySelector('cl-modbus-studio-panel');p._connections[0].diagnostics={timeout_s:5,retries_configured:3,message_wait_ms:30};p._updateConnection()}""")
+        assert page.locator('#timeout').inner_text()=='5 s (runtime HA)'
+        assert page.locator('#hub-retries').inner_text()=='3 configurati'
+        assert page.locator('#hub-wait').inner_text()=='30 ms'
+        assert 'non' in page.locator('#hub-diagnostic-note').inner_text().lower()
+        record('Runtime timeout, configured retries and hub delay shown without extra Modbus requests')
         assert page.locator('#scan-full').is_disabled()
         assert page.locator('#scan-delay').input_value()=='2'
         assert page.locator('#scan-retries').input_value()=='0'
@@ -60,6 +66,23 @@ def run(out):
         page.screenshot(path=str(out/'preview-rtu-hub-desktop.png'),full_page=True)
         page.set_viewport_size({'width':390,'height':1000})
         page.screenshot(path=str(out/'preview-rtu-hub-mobile.png'),full_page=True)
+        page.evaluate("""() => {
+          const p = document.querySelector('cl-modbus-studio-panel');
+          p._scan = {state:'completed',scan_id:'preview',total:2,completed:2,counts:{valid:1},
+            request:{start_id:3,end_id:4,function:3,address:2,address_mode:'offset',count:1},
+            results:[{unit_id:3,status:'valid',label:'Risposta valida',message:'Lettura riuscita',
+              elapsed_ms:15145.81,attempts:[{}],exception_code:null,error_code:null,
+              values:[65026],function:3},
+              {unit_id:4,status:'no_response',label:'Nessuna risposta valida',
+              message:'Possibile timeout o errore elaborato da HA',elapsed_ms:23243.16,
+              attempts:[{}],exception_code:null,error_code:'no_valid_reply',values:[],function:3}]};
+          p._tab('discovery');p._showScan();
+        }""")
+        assert 'U16 65026' in page.locator('#scan-rows').inner_text()
+        assert 'I16 -510' in page.locator('#scan-rows').inner_text()
+        assert '0xFE02' in page.locator('#scan-rows').inner_text()
+        assert 'no_valid_reply' in page.locator('#scan-rows').inner_text()
+        record('RTU scan renders raw unsigned, signed, hex and ambiguous missing reply')
         assert not errors,errors
         record('No browser runtime exceptions')
         browser.close()

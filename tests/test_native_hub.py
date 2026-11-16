@@ -140,7 +140,7 @@ async def test_native_serial_path_is_advertised_read_only(ha_modbus):
 @pytest.mark.parametrize("status,result,expected", [
     ("missing",None,"hub_unavailable"),
     ("wrong_type",Response(registers=[3,4]),"hub_type"),
-    ("no_response",None,"timeout"),
+    ("no_response",None,"no_valid_reply"),
     ("bad_registers",Response(registers=[500000,2]),"invalid_response"),
     ("incomplete",Response(registers=[1]),"invalid_response"),
     ("exception",Response(exception_code=2),"modbus_exception"),
@@ -192,4 +192,52 @@ async def test_native_engine_minimum_two_second_spacing(ha_modbus):
         await engine.read(readreq(),"installer")
     assert err.value.code=="rate_limited"
     assert len(hub.calls)==1
+    await engine.close()
+
+
+def test_runtime_diagnostics_reads_only_verified_hub_fields(ha_modbus):
+    hass, hub = ha_modbus
+    hub._pb_params = {"timeout": 5, "retries": 3, "port": "/dev/ttyUSB0"}
+    hub._msg_wait = 0.030
+    diagnostic = NativeHubReadTransport(hass).diagnostics("modbus_hub")
+    assert diagnostic["timeout_s"] == 5
+    assert diagnostic["retries_configured"] == 3
+    assert diagnostic["message_wait_ms"] == 30
+    assert diagnostic["source"] == "hub_runtime"
+    assert diagnostic["timing_scope"] == "hub_call_total"
+    assert "non" in diagnostic["retry_note"].lower()
+    assert hub.calls == []  # Reading diagnostic metadata must never probe RS485.
+
+
+def test_runtime_diagnostics_unknown_not_guessed(ha_modbus):
+    hass, hub = ha_modbus
+    diagnostic = NativeHubReadTransport(hass).diagnostics("modbus_hub")
+    assert diagnostic["timeout_s"] is None
+    assert diagnostic["retries_configured"] is None
+    assert diagnostic["message_wait_ms"] is None
+    assert diagnostic["source"] == "unavailable"
+    hub._pb_params = {"timeout": "5", "retries": True}
+    hub._msg_wait = float("nan")
+    invalid = NativeHubReadTransport(hass).diagnostics("modbus_hub")
+    assert invalid["timeout_s"] is None
+    assert invalid["retries_configured"] is None
+    assert invalid["message_wait_ms"] is None
+
+
+async def test_none_native_reply_has_ambiguous_cause_and_timed_log(ha_modbus):
+    hass, hub = ha_modbus
+    async def no_valid_reply(*args):
+        await asyncio.sleep(0.001)
+        return None
+    hub.async_pb_call = no_valid_reply
+    engine = EndpointEngine(native(), hass=hass)
+    with pytest.raises(StudioError) as err:
+        await engine.read(readreq(), "installer")
+    assert err.value.code == "no_valid_reply"
+    assert "possibile" in err.value.message
+    log = engine.logs()[0]
+    assert log["status"] == "no_valid_reply"
+    assert log["diagnostic_category"] == "nessuna_risposta_valida"
+    assert log["elapsed_ms"] >= 0
+    assert engine.status()["consecutive_failures"] == 1
     await engine.close()

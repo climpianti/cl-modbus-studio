@@ -1,13 +1,14 @@
-# CL Modbus Studio 0.1.0-beta.3 — installazione e collaudo
+# CL Modbus Studio 0.1.0-beta.4 — installazione e collaudo
 
 **Target verificato a livello di codice: Home Assistant Core 2026.10.4 e 2026.11.1.**
 Questa consegna è stata collaudata offline, con stub HA, server TCP locale e UI Chromium.
-**La beta.3 non è stata installata né provata su un vero adattatore USB.** Prima dell'uso
+**La beta.4 NON è ancora stata provata sulla USB fisica: le precedenti schermate di test beta.3
+mostrano risposte valide per Unit ID 1-3, ma richiedono ancora un confronto con il polling HA.** Prima dell'uso
 sull'impianto locale, eseguire i controlli con Codex e con il supervisore dell'impianto.
 
-## Cosa cambia nella beta.3
+## Cosa cambia nella beta.4
 
-La nuova opzione **RTU USB — hub HA esistente** permette a Studio di leggere attraverso
+L’opzione **RTU USB — hub HA esistente**, introdotta nella beta.3, permette a Studio di leggere attraverso
 l'integrazione Modbus YAML di Home Assistant, per esempio:
 
 ```yaml
@@ -34,23 +35,23 @@ un'API interna di Home Assistant: deve essere ricollaudata dopo gli aggiornament
 **La scansione aggiunge comunque traffico alla linea RS485**, anche se le richieste
 vengono serializzate; eseguirla soltanto durante una finestra di manutenzione.
 
-## Aggiornamento beta.2 → beta.3
+## Aggiornamento beta.3 → beta.4
 
 1. Effettuare il backup dell'istanza o almeno una copia verificata della cartella
    `/config/custom_components/cl_modbus_studio`. Non toccare `.storage`.
 2. Fermare **monitor e Slave Scan** di Studio. Verificare che non siano attivi.
 3. Scompattare lo ZIP e copiare **solo** la cartella `custom_components/cl_modbus_studio`
    al percorso `/config/custom_components/cl_modbus_studio`, sostituendo l'intera vecchia
-   cartella. Conservare la beta.2 come rollback.
+   cartella. Conservare la beta.3 come rollback.
 4. Verificare che `/config/custom_components/cl_modbus_studio/manifest.json` riporti
-   `"version": "0.1.0-beta.3"` e che tutti i file siano presenti.
+   `"version": "0.1.0-beta.4"` e che tutti i file siano presenti.
 5. Validare la configurazione di Home Assistant. Riavviare Core una volta, in una
    finestra appropriata. Ricaricare la pagina frontend (Ctrl+F5).
 6. Aprire il pannello con un account amministratore. Controllare che la versione
-   sia **0.1.0-beta.3**, che le connessioni TCP già esistenti siano inalterate
+   sia **0.1.0-beta.4**, che le connessioni TCP già esistenti siano inalterate
    e che i log non presentino errori `cl_modbus_studio`.
 
-**Non eliminare e non ricreare la vecchia connessione TCP:** le config entry beta.2
+**Non eliminare e non ricreare la vecchia connessione TCP:** le config entry beta.2 e beta.3
 sono compatibili e continuano a usare la modalità TCP automaticamente. Non modificare
 entità, automazioni o il blocco `modbus:` del file YAML.
 
@@ -65,7 +66,8 @@ entità, automazioni o il blocco `modbus:` del file YAML.
 6. Salvare. **Nessuna lettura viene eseguita in questa fase.**
 7. Aprire la pagina **CL Modbus Studio** e scegliere `RS485 - modbus_hub`.
    Verificare `Hub YAML: modbus_hub`, `Porta seriale: /dev/ttyUSB0` e
-   `Timeout: Gestito da YAML HA`.
+   `Timeout: X s (runtime HA)` se il dato e disponibile, oppure `Non disponibile`.
+   Il numero di retry configurati puo essere diverso dai retry effettivi inviati.
 
 Se il pannello dice **hub non disponibile**, non forzare la lettura: verificare
 che il componente Modbus nativo sia caricato, che il nome coincida e che la versione
@@ -115,12 +117,11 @@ consultare `docs/SLAVE_SCAN.md` e utilizzare `tools/simulator.py` o
 
 1. Fermare Explorer, monitor e Slave Scan; se necessario, tornare a un unico stato
    di diagnostica inattivo.
-2. Ripristinare **solo** la copia della cartella `cl_modbus_studio` beta.2.
+2. Ripristinare **solo** la copia della cartella `cl_modbus_studio` beta.3.
 3. Riavviare Core, aggiornare la cache del browser.
 4. Ricontrollare sensori e hub Modbus originali, annotando gli eventuali errori.
-5. La config entry `native_hub` creata dalla beta.3 non è supportata dalla beta.2:
-   **prima del rollback** rimuovere quella specifica config entry dalla UI,
-   senza toccare alcuna config entry TCP o il blocco `modbus:` YAML.
+5. Il rollback da beta.4 a beta.3 **conserva** le config entry `native_hub`
+   e TCP: non eliminarle. Riavviare HA per completare il rollback.
 
 Il rollback non richiede modifiche ai file `.storage`. Se il resto dell'impianto
 continua a funzionare, non ripristinare tutto Home Assistant per un problema locale

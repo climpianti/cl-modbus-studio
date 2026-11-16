@@ -1,4 +1,4 @@
-# CL Modbus Studio — 0.1.0-beta.3
+# CL Modbus Studio — 0.1.0-beta.4
 
 Pannello di diagnostica **solo lettura** per installatori Home Assistant.
 
@@ -20,6 +20,8 @@ Pannello di diagnostica **solo lettura** per installatori Home Assistant.
   attivo e allowlist installatori opzionale.
 - Explorer FC01/02/03/04: offset/base1/riferimenti 5 cifre, raw dec/HEX/BIN,
   UInt16/Int16/UInt32/Int32/Float32, byte/word order, scaling.
+- Diagnostica runtime hub HA (timeout, retry configurati, pausa, se disponibili), tempi totali anche per gli errori: **nessuna misura diretta dei singoli retry o dei frame RTU**.
+- Scan con visualizzazione UInt16/Int16/HEX dei registri di prova, senza interpretarne il significato.
 - Monitor temporaneo, differenze tra campioni, grafico, registro operazioni
   temporaneo ed export CSV/JSON.
 - Discovery **Slave Scan** per Unit ID, con classificazione di lettura valida,
@@ -68,5 +70,6 @@ entità persistenti e non aggiorna alcun firmware.
 
 Consulta [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 [docs/TEST_REPORT.md](docs/TEST_REPORT.md) e [CHANGELOG.md](CHANGELOG.md).
-Nessuna pubblicazione GitHub automatica o installazione sul tuo HA remoto
-viene dichiarata in questo pacchetto.
+Sorgenti disponibili su https://github.com/climpianti/cl-modbus-studio. Il pacchetto
+non attesta un nuovo collaudo della beta.4 sulla USB reale. Prima di installarlo
+eseguire il backup e verificare le impostazioni dello hub seriale esistente.
