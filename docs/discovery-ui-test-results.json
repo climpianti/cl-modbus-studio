@@ -1,0 +1,109 @@
+{
+  "environment": "Chromium / explicit simulated HA frontend",
+  "tests": [
+    {
+      "test": "Opening Discovery sends no probes; maintenance consent required",
+      "result": "passed"
+    },
+    {
+      "test": "Quick and full Unit ID presets",
+      "result": "passed"
+    },
+    {
+      "test": "Reversed range rejected before API call",
+      "result": "passed"
+    },
+    {
+      "test": "Scan reference-address conversion is explicit",
+      "result": "passed"
+    },
+    {
+      "test": "Starting scan stops local monitoring and locks connection/settings",
+      "result": "passed"
+    },
+    {
+      "test": "Explorer and programmatic frontend read are blocked during scan",
+      "result": "passed"
+    },
+    {
+      "test": "Valid, exception, gateway 0B and timeout outcomes have separate counts",
+      "result": "passed"
+    },
+    {
+      "test": "Identical values warning does not merge responding IDs",
+      "result": "passed"
+    },
+    {
+      "test": "Reply filter excludes gateway errors and timeouts",
+      "result": "passed"
+    },
+    {
+      "test": "CSV/JSON export all outcomes and original scan parameters",
+      "result": "passed"
+    },
+    {
+      "test": "Result messages are escaped, not executable markup",
+      "result": "passed"
+    },
+    {
+      "test": "Discovery layout 320px without page-level horizontal overflow",
+      "result": "passed"
+    },
+    {
+      "test": "Discovery layout 390px without page-level horizontal overflow",
+      "result": "passed"
+    },
+    {
+      "test": "Discovery layout 768px without page-level horizontal overflow",
+      "result": "passed"
+    },
+    {
+      "test": "Discovery layout 1024px without page-level horizontal overflow",
+      "result": "passed"
+    },
+    {
+      "test": "Discovery layout 1366px without page-level horizontal overflow",
+      "result": "passed"
+    },
+    {
+      "test": "Discovery layout 1920px without page-level horizontal overflow",
+      "result": "passed"
+    },
+    {
+      "test": "Open in Explorer transfers exact probe settings without a read",
+      "result": "passed"
+    },
+    {
+      "test": "Stop preserves partial results and sends no more keep-alives",
+      "result": "passed"
+    },
+    {
+      "test": "Hiding the document stops the owner's scan",
+      "result": "passed"
+    },
+    {
+      "test": "Maintenance revoked during start cancels the late-started job",
+      "result": "passed"
+    },
+    {
+      "test": "A late running-status response cannot resurrect a stopped scan",
+      "result": "passed"
+    },
+    {
+      "test": "Observer admin neither renews nor implicitly cancels another owner's scan",
+      "result": "passed"
+    },
+    {
+      "test": "Navigating away during start cancels the late job",
+      "result": "passed"
+    },
+    {
+      "test": "Account change clears discovery results and denies non-admin UI",
+      "result": "passed"
+    },
+    {
+      "test": "No uncaught browser exceptions",
+      "result": "passed"
+    }
+  ]
+}

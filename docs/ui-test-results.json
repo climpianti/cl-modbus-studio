@@ -1,0 +1,85 @@
+{
+  "environment": "Chromium / simulated HA frontend",
+  "tests": [
+    {
+      "test": "No device reads on load; maintenance acknowledgement required",
+      "result": "passed"
+    },
+    {
+      "test": "Manual read displays raw and interpreted values",
+      "result": "passed"
+    },
+    {
+      "test": "Temporary chart and changed-value highlighting",
+      "result": "passed"
+    },
+    {
+      "test": "CSV and JSON downloads contain the last result",
+      "result": "passed"
+    },
+    {
+      "test": "Diagnostics tab reads bounded session log",
+      "result": "passed"
+    },
+    {
+      "test": "HA state updates preserve form values and keyboard focus",
+      "result": "passed"
+    },
+    {
+      "test": "Responsive viewport 320px: no page-level horizontal overflow",
+      "result": "passed"
+    },
+    {
+      "test": "Responsive viewport 390px: no page-level horizontal overflow",
+      "result": "passed"
+    },
+    {
+      "test": "Responsive viewport 768px: no page-level horizontal overflow",
+      "result": "passed"
+    },
+    {
+      "test": "Responsive viewport 1024px: no page-level horizontal overflow",
+      "result": "passed"
+    },
+    {
+      "test": "Responsive viewport 1366px: no page-level horizontal overflow",
+      "result": "passed"
+    },
+    {
+      "test": "Responsive viewport 1920px: no page-level horizontal overflow",
+      "result": "passed"
+    },
+    {
+      "test": "Stop prevents further polling requests",
+      "result": "passed"
+    },
+    {
+      "test": "Hidden page stops monitoring",
+      "result": "passed"
+    },
+    {
+      "test": "FC-specific bounds and explicit 40001-to-offset conversion",
+      "result": "passed"
+    },
+    {
+      "test": "Late responses cannot overwrite a modified query",
+      "result": "passed"
+    },
+    {
+      "test": "Monitoring stops after three consecutive errors",
+      "result": "passed"
+    },
+    {
+      "test": "Non-admin UI denied",
+      "result": "passed"
+    },
+    {
+      "test": "Untrusted device names are text, not executable HTML",
+      "result": "passed"
+    },
+    {
+      "test": "No browser JavaScript exceptions",
+      "result": "passed"
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "test": "Previous TCP connection still shown correctly",
+    "result": "passed"
+  },
+  {
+    "test": "RTU USB hub, serial device path and shared native timeout displayed",
+    "result": "passed"
+  },
+  {
+    "test": "Full scan disabled, 2 s pause and zero retries on shared line",
+    "result": "passed"
+  },
+  {
+    "test": "No automatic reads or scans when selecting RTU",
+    "result": "passed"
+  },
+  {
+    "test": "Shared RTU layout fits 320px",
+    "result": "passed"
+  },
+  {
+    "test": "Shared RTU layout fits 390px",
+    "result": "passed"
+  },
+  {
+    "test": "Shared RTU layout fits 768px",
+    "result": "passed"
+  },
+  {
+    "test": "Shared RTU layout fits 1366px",
+    "result": "passed"
+  },
+  {
+    "test": "No browser runtime exceptions",
+    "result": "passed"
+  }
+]

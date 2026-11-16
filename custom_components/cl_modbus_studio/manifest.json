@@ -1,0 +1,20 @@
+{
+  "domain": "cl_modbus_studio",
+  "name": "CL Modbus Studio",
+  "codeowners": [
+    "@climpianti"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "websocket_api"
+  ],
+  "documentation": "https://github.com/climpianti/cl-modbus-studio",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/climpianti/cl-modbus-studio/issues",
+  "requirements": [],
+  "version": "0.1.0-beta.3"
+}

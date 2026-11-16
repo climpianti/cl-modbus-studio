@@ -1,0 +1,59 @@
+{
+  "title": "CL Modbus Studio",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Tipo di collegamento",
+        "description": "Seleziona TCP oppure un hub Modbus seriale gia configurato in Home Assistant (connessione USB condivisa, senza aprire di nuovo la porta).",
+        "data": {
+          "transport": "Tipo di trasporto"
+        }
+      },
+      "tcp": {
+        "title": "Connessione Modbus TCP",
+        "description": "Solo IP privati. Nessuna lettura in fase di configurazione.",
+        "data": {
+          "name": "Nome connessione",
+          "host": "IP privato LAN",
+          "port": "Porta TCP",
+          "timeout": "Timeout TCP (0.5-5 s)",
+          "installer_user_ids": "ID amministratori autorizzati"
+        }
+      },
+      "native_hub": {
+        "title": "RTU USB - hub HA esistente",
+        "description": "Riutilizza il lock e la porta seriale dell'hub nativo configurato in YAML. Non interrompe il polling esistente; aggiunge traffico di lettura e va usato solo dopo aver verificato la sicurezza del bus. Timeout e parametri seriali sono quelli del tuo YAML.",
+        "data": {
+          "name": "Nome connessione",
+          "hub_name": "Nome hub YAML (es. modbus_hub)",
+          "timeout": "Timeout Studio (TCP; non controlla hub nativo)",
+          "installer_user_ids": "ID amministratori autorizzati"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Inserire un IP RFC1918 o IPv6 ULA, senza URL.",
+      "invalid_settings": "Controllare nome, porta, timeout e ID utenti."
+    },
+    "abort": {
+      "already_configured": "Endpoint gia configurato.",
+      "too_many_connections": "Limite di 8 connessioni raggiunto."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni installatore",
+        "description": "Solo letture. TCP o RTU tramite hub HA condiviso. L'hub nativo mantiene i propri parametri seriali e timeout; non modificare la sua configurazione da Studio. Consentito solo ad amministratori attivi autorizzati.",
+        "data": {
+          "name": "Nome connessione",
+          "timeout": "Timeout totale (0.5-5 secondi)",
+          "installer_user_ids": "ID utenti installatore (facoltativo, separati da virgole)"
+        }
+      }
+    },
+    "error": {
+      "invalid_settings": "Configurazione non valida."
+    }
+  }
+}

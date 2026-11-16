@@ -1,0 +1,59 @@
+{
+  "title": "CL Modbus Studio",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connection type",
+        "description": "Select TCP or an existing Home Assistant YAML serial Modbus hub (shared USB connection, no second open).",
+        "data": {
+          "transport": "Transport type"
+        }
+      },
+      "tcp": {
+        "title": "Modbus TCP connection",
+        "description": "Private IPs only. No reads during setup.",
+        "data": {
+          "name": "Connection name",
+          "host": "Private LAN IP",
+          "port": "TCP port",
+          "timeout": "TCP timeout (0.5-5 s)",
+          "installer_user_ids": "Authorized HA admin IDs"
+        }
+      },
+      "native_hub": {
+        "title": "RTU USB - existing HA hub",
+        "description": "Reuses the native YAML hub's serial connection and lock; does not stop existing polling. Adds read traffic, so check bus safety first. Serial settings and timeout come from your YAML.",
+        "data": {
+          "name": "Connection name",
+          "hub_name": "YAML hub name (e.g. modbus_hub)",
+          "timeout": "Studio timeout (TCP only; native hub uses YAML)",
+          "installer_user_ids": "Authorized HA admin IDs"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Enter an RFC1918 or IPv6 ULA address, not a URL.",
+      "invalid_settings": "Check name, port, timeout and user IDs."
+    },
+    "abort": {
+      "already_configured": "Endpoint already configured.",
+      "too_many_connections": "Maximum of 8 connections reached."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Installer options",
+        "description": "Read-only TCP or shared native HA serial hub. Native hub retains its serial configuration and timeouts. Active authorized administrators only.",
+        "data": {
+          "name": "Connection name",
+          "timeout": "Total timeout (0.5-5 seconds)",
+          "installer_user_ids": "Installer user IDs (optional, comma-separated)"
+        }
+      }
+    },
+    "error": {
+      "invalid_settings": "Invalid settings."
+    }
+  }
+}
