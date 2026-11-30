@@ -17,6 +17,16 @@ const number = value => value === null || value === undefined ? "--" : new Intl.
 const scanFields = ["start_id","end_id","function","address","count","address_mode","timeout","delay","retries"];
 const schemaFields = ["function","unit_id","address","count","address_mode","data_type","byte_order","word_order","scale","offset"];
 
+const SITE_PRESETS = [
+  {name:"Fan coil · Soglie acqua (°C)", unit_id:3, address:510, count:2, scale:0.1},
+  {name:"Fan coil · Programma e standby", unit_id:3, address:553, count:1, scale:1},
+  {name:"ACS · Stato operativo", unit_id:2, address:100, count:1, scale:1},
+  {name:"Clivet · Temperatura esterna (°C)", unit_id:1, address:107, count:1, scale:1, data_type:"int16"},
+].map(({name,...fields}) => ({
+  name,
+  request:{function:3,address_mode:"offset",data_type:"uint16",byte_order:"big",word_order:"big",offset:0,...fields},
+}));
+
 class CLModbusStudioPanel extends HTMLElement {
   constructor() {
     super();
@@ -83,6 +93,12 @@ class CLModbusStudioPanel extends HTMLElement {
     this._rendered = true;
     this.shadowRoot.innerHTML = `
       <link rel="stylesheet" href="/cl_modbus_studio_static/panel.css?v=${VERSION}">
+      <style>
+        .saved-readings { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+        .saved-readings summary { cursor: pointer; font-weight: 650; }
+        .saved-reading-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+        @media (max-width: 600px) { .saved-reading-grid { grid-template-columns: 1fr; } }
+      </style>
       <section id="access-denied" class="card" hidden><h2>Accesso riservato</h2><p>Occorre un account amministratore Home Assistant attivo e autorizzato.</p></section>
       <div class="app" id="app"><div class="wrap">
         <header><div class="brand"><button class="menu" id="menu" aria-label="Apri menu Home Assistant">&#9776;</button><div class="monogram" aria-hidden="true">CL</div><div><div class="brand-name">CL IMPIANTI</div><div class="eyebrow">Installer workspace</div></div></div><div class="version"><span class="pill">BETA 0.1 / 4</span><span class="pill safe"><span class="dot"></span>Sola lettura</span></div></header>
@@ -100,8 +116,22 @@ class CLModbusStudioPanel extends HTMLElement {
         </div></aside>
         <main class="main"><section class="card"><nav class="tabs" aria-label="Strumenti" role="tablist"><button class="tab" id="tab-explorer" role="tab" aria-selected="true" aria-controls="explorer-view">Esplora registri</button><button class="tab" id="tab-discovery" role="tab" aria-selected="false" aria-controls="discovery-view">Discovery / Slave Scan</button><button class="tab" id="tab-log" role="tab" aria-selected="false" aria-controls="log-view">Registro sessione</button></nav>
           <div id="explorer-view" role="tabpanel" aria-labelledby="tab-explorer"><form id="read-form" class="card-body">
+            <details class="saved-readings" open>
+              <summary>Letture salvate</summary>
+              <div class="saved-reading-grid">
+                <label class="field">Lettura<select id="saved-reading"></select></label>
+                <label class="field">Nome per salvare i parametri<input id="reading-name" maxlength="60" placeholder="Es. Temperatura acqua"></label>
+              </div>
+              <div class="action-group">
+                <button type="button" class="button" id="load-reading">Carica parametri</button>
+                <button type="button" class="button" id="save-reading">Salva lettura</button>
+                <button type="button" class="button" id="delete-reading">Elimina lettura salvata</button>
+              </div>
+              <p class="note" id="saved-reading-note" role="status">Il caricamento compila il modulo. Avvia la lettura con «Leggi una volta».</p>
+            </details>
             <div class="form-grid"><label class="field">Funzione<select id="function"><option value="3">FC03 / Holding registers</option><option value="4">FC04 / Input registers</option><option value="1">FC01 / Coils</option><option value="2">FC02 / Discrete inputs</option></select></label><label class="field">Unit ID<input id="unit_id" type="number" min="1" max="255" step="1" value="1" required></label><label class="field">Indirizzo iniziale<input id="address" type="number" min="0" max="65535" step="1" value="0" required></label><label class="field">Quantita<input id="count" type="number" min="1" max="64" step="1" value="8" required></label></div>
             <div class="form-grid second"><label class="field">Indirizzamento<select id="address_mode"><option value="offset">Offset / base 0</option><option value="one_based">Base 1</option><option value="reference">Riferimento 5 cifre</option></select></label><label class="field">Tipo dati<select id="data_type"><option value="uint16">UInt16</option><option value="int16">Int16</option><option value="uint32">UInt32</option><option value="int32">Int32</option><option value="float32">Float32</option></select></label><label class="field">Ordine byte<select id="byte_order"><option value="big">Big-endian / AB</option><option value="little">Little-endian / BA</option></select></label><label class="field">Ordine word<select id="word_order"><option value="big">High word prima</option><option value="little">Low word prima</option></select></label><label class="field">Fattore di scala<input id="scale" type="number" step="any" min="-1000000000" max="1000000000" value="1" required></label><label class="field">Offset valore<input id="offset" type="number" step="any" min="-1000000000" max="1000000000" value="0" required></label></div>
+            <p class="note" id="read-spacing"></p>
             <div class="address-hint" id="address-hint">Offset trasmesso: 0. Il riferimento tradizionale 40001 corrisponde a offset 0 / FC03.</div>
             <div class="actions"><div class="action-group"><button type="submit" class="button primary" id="read">Leggi una volta</button><button type="button" class="button" id="poll">Avvia monitor</button><button type="button" class="button stop" id="stop" disabled>Arresta</button></div><label class="interval">Intervallo<select id="interval"><option value="2">2 s</option><option value="5" selected>5 s</option><option value="10">10 s</option><option value="30">30 s</option></select></label></div>
           </form></div>
@@ -148,6 +178,11 @@ class CLModbusStudioPanel extends HTMLElement {
       </div></div>`;
     this._el("menu").onclick = () => this.dispatchEvent(new CustomEvent("hass-toggle-menu", {bubbles:true,composed:true}));
     this._el("read-form").onsubmit = event => { event.preventDefault(); this._read(); };
+    this._el("saved-reading").onchange = () => this._buttons();
+    this._el("reading-name").oninput = () => this._buttons();
+    this._el("load-reading").onclick = () => this._applyReading();
+    this._el("save-reading").onclick = () => this._saveReading();
+    this._el("delete-reading").onclick = () => this._deleteReading();
     this._el("refresh").onclick = () => this._loadConnections();
     this._el("connection").onchange = () => { this._cancelOwnScan(); this._clearScan(); this._reset(); this._el("maintenance").checked=false; this._updateConnection(); this._refreshScan(); };
     this._el("poll").onclick = () => this._startPolling();
@@ -201,6 +236,10 @@ class CLModbusStudioPanel extends HTMLElement {
   _updateConnection() {
     const item=this._connection();
     const nativeHub = item?.transport === "native_hub";
+    this._el("read-spacing").textContent=item
+      ? (nativeHub ? "RTU: attendi almeno 2 secondi dalla fine di ogni lettura." : "TCP: attendi almeno 1 secondo dalla fine di ogni lettura.")
+      : "";
+    this._refreshSavedReadings();
     this._el("transport-tag").textContent = nativeHub ? "RTU USB · HA" : "TCP";
     this._el("host-label").textContent = nativeHub ? "Hub YAML" : "Indirizzo";
     this._el("port-label").textContent = nativeHub ? "Porta seriale" : "Porta";
@@ -248,6 +287,78 @@ class CLModbusStudioPanel extends HTMLElement {
     if (nativeHub && Number(this._el("scan-end_id").value) - Number(this._el("scan-start_id").value) >= 32) this._el("scan-end_id").value = Number(this._el("scan-start_id").value) + 31;
     this._buttons();
   }
+  _readingStorageKey() {
+    const endpoint=this._connection(), user=this._hass?.user?.id;
+    return endpoint && user ? "cl-modbus-studio.readings.v1:"+user+":"+endpoint.entry_id : null;
+  }
+  _customReadings() {
+    const key=this._readingStorageKey();
+    if (!key) return [];
+    try {
+      const records=JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(records) ? records.filter(item =>
+        typeof item?.name==="string" && item.name.length<=60 &&
+        item.request && schemaFields.every(field => Object.hasOwn(item.request,field))).slice(0,30) : [];
+    } catch { return []; }
+  }
+  _writeCustomReadings(records) {
+    const key=this._readingStorageKey();
+    if (!key) return false;
+    try {
+      localStorage.setItem(key,JSON.stringify(records));
+      return true;
+    } catch {
+      this._el("saved-reading-note").textContent="Il browser non consente di salvare le letture.";
+      return false;
+    }
+  }
+  _refreshSavedReadings(selected) {
+    const endpoint=this._connection(), list=this._el("saved-reading");
+    const previous=selected ?? list.value;
+    const builtin=endpoint?.transport==="native_hub" && endpoint.hub_name==="modbus_hub" ? SITE_PRESETS : [];
+    const custom=this._customReadings();
+    this._savedReadings=[...builtin.map((item,index)=>({...item,id:"preset:"+index})),...custom.map(item=>({...item,id:"user:"+item.name}))];
+    list.replaceChildren(new Option("Scegli una lettura",""),...this._savedReadings.map(item=>new Option(item.name,item.id)));
+    if (this._savedReadings.some(item=>item.id===previous)) list.value=previous;
+  }
+  _selectedReading() {
+    return this._savedReadings?.find(item=>item.id===this._el("saved-reading").value);
+  }
+  _applyReading() {
+    const item=this._selectedReading();
+    if (!item || this._el("load-reading").disabled) return;
+    for (const id of schemaFields) this._el(id).value=item.request[id];
+    this._reset();
+    this._updateHint();
+    this._el("saved-reading-note").textContent="Parametri caricati. Premi «Leggi una volta» per interrogare il dispositivo.";
+  }
+  _saveReading() {
+    if (this._el("save-reading").disabled || !this._el("read-form").reportValidity()) return;
+    const name=this._el("reading-name").value.trim();
+    const records=this._customReadings();
+    const existing=records.findIndex(item=>item.name===name);
+    if (existing<0 && records.length>=30) {
+      this._el("saved-reading-note").textContent="Hai raggiunto il limite di 30 letture salvate per questa connessione.";
+      return;
+    }
+    const request=Object.fromEntries(Object.entries(this._request()).filter(([key])=>schemaFields.includes(key)));
+    const record={name,request};
+    if (existing<0) records.push(record);
+    else records[existing]=record;
+    if (!this._writeCustomReadings(records)) return;
+    this._refreshSavedReadings("user:"+name);
+    this._el("reading-name").value="";
+    this._el("saved-reading-note").textContent="Lettura salvata in questo browser.";
+    this._buttons();
+  }
+  _deleteReading() {
+    const item=this._selectedReading();
+    if (!item?.id.startsWith("user:") || this._el("delete-reading").disabled) return;
+    if (!this._writeCustomReadings(this._customReadings().filter(record=>record.name!==item.name))) return;
+    this._refreshSavedReadings("");
+    this._el("saved-reading-note").textContent="Lettura rimossa da questo browser.";
+    this._buttons();
+  }
   _request() {
     const request={maintenance_confirmed:this._el("maintenance").checked};
     for(const id of schemaFields) request[id]=["address_mode","data_type","byte_order","word_order"].includes(id) ? this._el(id).value : Number(this._el(id).value);
@@ -277,6 +388,11 @@ class CLModbusStudioPanel extends HTMLElement {
     const ready=!!this._connection() && this._el("maintenance").checked;
     const scanning=this._scan?.state==="running" || this._scanPending;
     this._el("read").disabled=!ready || this._busy || this._polling || scanning;
+    const canManage=!!this._connection() && !this._busy && !this._polling && !scanning;
+    const saved=this._selectedReading();
+    this._el("load-reading").disabled=!canManage || !saved;
+    this._el("save-reading").disabled=!canManage || !this._el("reading-name").value.trim();
+    this._el("delete-reading").disabled=!canManage || !saved?.id.startsWith("user:");
     this._el("poll").disabled=!ready || this._busy || this._polling || scanning;
     this._el("stop").disabled=!this._polling;
     this._el("csv").disabled=!this._result;
@@ -318,7 +434,13 @@ class CLModbusStudioPanel extends HTMLElement {
       return true;
     } catch(error) {
       if(generation!==this._generation || !this.isConnected) return false;
-      this._failures++;
+      if (error.code!=="rate_limited") this._failures++;
+      if (error.code==="rate_limited") {
+        this._status(connection.transport==="native_hub"
+          ? "Attendi almeno 2 secondi dalla fine della lettura precedente su RTU."
+          : "Attendi almeno 1 secondo dalla fine della lettura precedente su TCP.","info");
+        return false;
+      }
       this._status(error.message || "Lettura non riuscita.","error");
       if(this._failures>=3 || ["unauthorized","not_loaded","cooldown","invalid_request","maintenance_required","scan_active"].includes(error.code)) this._stop();
       return false;
@@ -347,6 +469,17 @@ class CLModbusStudioPanel extends HTMLElement {
       return `<tr><td><button class="row-button" data-address="${row.address}" title="Mostra andamento">${row.address}</button></td><td class="value-cell ${changed?"changed":""}">${number(row.value)}</td><td class="mono">${number(row.raw)}</td><td><span class="tag">${bits?"bit":esc(data.request.data_type)}</span>${row.quality==="non_finite" ? " / NaN o infinito" : ""}</td></tr>`;
     }).join("") : '<tr><td colspan="4" class="empty">Registri insufficienti per il tipo dati selezionato.</td></tr>';
     this._el("decode-note").textContent=data.decoded?.trailing_registers ? "Ultimo registro non interpretato: il formato selezionato richiede coppie complete. Nessuna deduzione automatica del significato." : "Interpretazione secondo i parametri scelti; significato e unita di misura da verificare sul manuale.";
+    if (this._connection()?.hub_name==="modbus_hub" && data.function===3 && data.unit_id===3) {
+      if (data.address===510 && data.count===2 && data.values.length===2) {
+        this._el("decode-note").textContent="510 · Minima in riscaldamento: "+number(data.values[0]/10)+
+          " °C. 511 · Massima in raffrescamento: "+number(data.values[1]/10)+" °C.";
+      } else if (data.address===553 && data.count===1 && data.values.length===1) {
+        const word=data.values[0];
+        const program=["Auto","Notte","Max"][word & 7] ?? "non riconosciuto";
+        this._el("decode-note").textContent="Programma: "+program+" · Standby: "+((word & 16) ? "attivo" : "disattivato")+
+          " · Tastiera: "+((word & 8) ? "bloccata" : "sbloccata")+".";
+      }
+    }
     this._el("raw").innerHTML=data.values.map((value,i)=>{const n=Number(value); return `<tr><td>${data.address+i}</td><td>${n}</td><td>${bits?"--":n>32767?n-65536:n}</td><td class="mono">${bits?"--":"0x"+n.toString(16).toUpperCase().padStart(4,"0")}</td><td class="mono">${n.toString(2).padStart(bits?1:16,"0")}</td></tr>`;}).join("");
     this._el("frames").textContent=(data.tx || data.rx)
       ? `TX: ${data.tx}\nRX: ${data.rx}`

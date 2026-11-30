@@ -1,5 +1,11 @@
 # Changelog
 
+## Non rilasciato
+
+- Aggiunte letture salvate nell'Explorer e preset diagnostici di esempio.
+- Corretto il messaggio sull'intervallo minimo RTU a 2 secondi dalla fine di ogni lettura.
+- Aggiornato l'URL del pannello per caricare il JavaScript corretto dopo il riavvio di Home Assistant.
+
 ## 0.1.0-beta.4 - 2026-11-17
 
 - Introdotta diagnostica **solo lettura** del runtime del Modbus HA condiviso:

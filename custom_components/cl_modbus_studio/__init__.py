@@ -52,7 +52,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             webcomponent_name="cl-modbus-studio-panel",
             sidebar_title=NAME,
             sidebar_icon="mdi:lan-connect",
-            module_url=f"{STATIC_PATH}/panel.js?v={VERSION}",
+            module_url=f"{STATIC_PATH}/panel.js?v={VERSION}&rev=letture-salvate-1",
             require_admin=True,
             config={"version": VERSION},
         )

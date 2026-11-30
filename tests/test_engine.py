@@ -32,8 +32,27 @@ async def test_read_rate_limit_across_users():
     assert first["values"]==[0,1]
     with pytest.raises(StudioError) as exc: await eng.read(req(),"other-admin")
     assert exc.value.code=="rate_limited" and transport.calls==1
+    assert "1 s" in str(exc.value)
     clock.tick();await eng.read(req(),"other-admin")
     assert eng.status()["reads"]==2
+
+
+async def test_native_hub_rate_limit_message_and_interval():
+    clock = Clock()
+    transport = Transport()
+    endpoint = Endpoint.from_dict({"name": "Fixture", "transport": "native_hub", "hub_name": "serial"})
+    engine = EndpointEngine(endpoint, transport=transport, clock=clock)
+
+    await engine.read(req(), "admin")
+    clock.tick(1.5)
+    with pytest.raises(StudioError, match="2 s") as exc:
+        await engine.read(req(), "admin")
+    assert exc.value.code == "rate_limited"
+    assert transport.calls == 1
+
+    clock.tick(0.5)
+    await engine.read(req(), "admin")
+    assert transport.calls == 2
 
 
 async def test_no_concurrent_requests_or_queue():
