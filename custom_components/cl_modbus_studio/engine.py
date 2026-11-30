@@ -31,6 +31,7 @@ class EndpointEngine:
         self._clock = clock
         self._task: asyncio.Task | None = None
         self._closed = False
+        self._minimum_interval = 2.0 if endpoint.transport == "native_hub" else MIN_INTERVAL
         self._next_allowed = 0.0
         self._open_until = 0.0
         self._failures = 0
@@ -91,7 +92,7 @@ class EndpointEngine:
         if now < self._open_until:
             raise StudioError("cooldown", "Protezione attiva dopo errori ripetuti. Attendere 30 secondi e verificare la linea.")
         if now < self._next_allowed:
-            raise StudioError("rate_limited", "Attendere almeno un secondo tra le letture dello stesso endpoint.")
+            raise StudioError("rate_limited", f"Attendere almeno {self._minimum_interval:g} s dalla fine della lettura precedente.")
         # No await before assignment: competing calls cannot pass the guard.
         self._task = asyncio.current_task()
         log = {"time": datetime.now(timezone.utc).isoformat(), "user_id": user_id,
@@ -140,5 +141,5 @@ class EndpointEngine:
         finally:
             log.setdefault("elapsed_ms", round((self._clock() - started) * 1000, 2))
             self._logs.append(log)
-            self._next_allowed = self._clock() + (2.0 if self.endpoint.transport == "native_hub" else MIN_INTERVAL)
+            self._next_allowed = self._clock() + self._minimum_interval
             self._task = None

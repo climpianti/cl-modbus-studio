@@ -22,6 +22,12 @@ Pannello di diagnostica **solo lettura** per installatori Home Assistant.
   UInt16/Int16/UInt32/Int32/Float32, byte/word order, scaling.
 - Diagnostica runtime hub HA (timeout, retry configurati, pausa, se disponibili), tempi totali anche per gli errori: **nessuna misura diretta dei singoli retry o dei frame RTU**.
 - Scan con visualizzazione UInt16/Int16/HEX dei registri di prova, senza interpretarne il significato.
+- Letture salvate nell'Explorer, per utente e connessione in questo browser.
+  «Carica parametri» compila il modulo; «Leggi una volta» avvia la richiesta.
+  Per un hub nativo chiamato modbus_hub sono disponibili esempi per fan coil
+  INNOVA, ACS e Clivet. Verificare Unit ID e mappa registri prima della lettura.
+- Tra letture di Studio, attendere almeno 2 s su RTU condiviso e 1 s su TCP,
+  a partire dalla fine della richiesta precedente.
 - Monitor temporaneo, differenze tra campioni, grafico, registro operazioni
   temporaneo ed export CSV/JSON.
 - Discovery **Slave Scan** per Unit ID, con classificazione di lettura valida,
